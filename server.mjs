@@ -33,6 +33,8 @@ const host = "127.0.0.1";
 
 // OpenAI's GPT-Live guide: start with gpt-6-luna for the Responses reasoning backend.
 const REASONING_MODEL = "gpt-6-luna";
+const LIVE_MODELS = new Set(["gpt-live-1.1", "gpt-live-1.2"]);
+const DEFAULT_LIVE_MODEL = "gpt-live-1.1";
 
 const liveVoiceInstructions = [
   "You are Domino, a calm, friendly voice tutor for standard double-six dominoes.",
@@ -74,6 +76,18 @@ const reasoningBackendInstructions = [
   "Prefer short spoken-friendly prose over lists unless a list is essential.",
 ].join(" ");
 
+const liveVideoInstructions = [
+  "If the user shares the camera, you can see the table, tiles, scores, or notes they show.",
+  "Describe only what is visible. Do not invent tiles or pip counts you cannot see.",
+  "If the camera is off, do not claim you can still see the current board.",
+  "If a tile is blurry or out of frame, ask the user to hold it closer or steadier.",
+].join(" ");
+
+const reasoningVideoInstructions = [
+  "When camera frames are included, use only what is visible in those frames.",
+  "Do not invent tiles, scores, or board positions that are not shown.",
+].join(" ");
+
 app.use(express.json({ limit: "64kb" }));
 app.use(express.static(__dirname));
 
@@ -94,13 +108,20 @@ app.post("/api/session", async (request, response) => {
   }
 
   const reasoningEnabled = request.body?.reasoning !== false;
+  const requestedModel = typeof request.body?.model === "string" ? request.body.model : DEFAULT_LIVE_MODEL;
+  if (!LIVE_MODELS.has(requestedModel)) {
+    return response.status(400).json({ error: "Choose gpt-live-1.1 or gpt-live-1.2." });
+  }
+  const videoEnabled = requestedModel === "gpt-live-1.2";
 
   try {
     const session = {
-      model: "gpt-live-1",
-      instructions: reasoningEnabled
-        ? `${liveVoiceInstructions} ${liveDelegationPolicy}`
-        : `${liveVoiceInstructions} ${liveNoDelegationPolicy}`,
+      model: requestedModel,
+      instructions: [
+        liveVoiceInstructions,
+        reasoningEnabled ? liveDelegationPolicy : liveNoDelegationPolicy,
+        videoEnabled ? liveVideoInstructions : "",
+      ].filter(Boolean).join(" "),
     };
 
     if (reasoningEnabled) {
@@ -108,7 +129,9 @@ app.post("/api/session", async (request, response) => {
         type: "responses",
         responses: {
           model: REASONING_MODEL,
-          instructions: reasoningBackendInstructions,
+          instructions: videoEnabled
+            ? `${reasoningBackendInstructions} ${reasoningVideoInstructions}`
+            : reasoningBackendInstructions,
           reasoning: { effort: "medium", summary: "auto" },
           text: { verbosity: "low" },
         },
@@ -139,6 +162,10 @@ app.post("/api/session", async (request, response) => {
 
     return response.status(201).json({
       ...result,
+      live: {
+        model: requestedModel,
+        video: videoEnabled,
+      },
       reasoning: {
         enabled: reasoningEnabled,
         model: reasoningEnabled ? REASONING_MODEL : null,
@@ -156,4 +183,5 @@ app.get("/", (_request, response) => response.sendFile(join(__dirname, "index.ht
 
 app.listen(port, host, () => {
   console.log(`Dominoes tutor: http://${host}:${port}`);
+  console.log("Choose GPT-Live 1.1 audio or GPT-Live 1.2 with camera video in the page.");
 });

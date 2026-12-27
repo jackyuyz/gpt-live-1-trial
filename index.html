@@ -27,6 +27,27 @@
       .toggle-copy { display: grid; gap: 2px; min-width: 0; }
       .toggle-copy strong { font-size: .95rem; }
       .toggle-copy span { color: #a9c1af; font-size: .82rem; }
+      .model-picker { width: 100%; margin: 0 0 8px; padding: 12px 14px 14px; border: 1px solid #466355; border-radius: 12px; background: #10271e; }
+      .model-picker legend { padding: 0; font-size: .95rem; font-weight: 700; }
+      .model-picker:has(input:disabled) { opacity: .72; }
+      .model-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+      .model-option { display: grid; gap: 4px; padding: 12px; border: 1px solid #466355; border-radius: 10px; background: #17372a; cursor: pointer; }
+      .model-option:has(input:checked) { border-color: #eabf55; background: #1d4333; }
+      .model-option:has(input:disabled) { cursor: not-allowed; }
+      .model-option input { margin: 0 8px 0 0; accent-color: #eabf55; }
+      .model-option strong { font-size: .92rem; }
+      .model-option span { color: #a9c1af; font-size: .8rem; line-height: 1.4; }
+      #model-hint { margin: 10px 0 0; color: #a9c1af; font-size: .82rem; }
+      #audio-panel, #video-panel { display: none; margin: 0 0 16px; padding: 14px; border: 1px solid #466355; border-radius: 12px; background: #10271e; }
+      #audio-panel[data-visible="true"], #video-panel[data-visible="true"] { display: grid; gap: 10px; }
+      #audio-panel p, #video-panel p { margin: 0; color: #a9c1af; font-size: .82rem; }
+      @media (max-width: 520px) {
+        .model-options { grid-template-columns: 1fr; }
+      }
+      #camera-preview { width: 100%; max-height: 240px; border-radius: 10px; background: #07150f; object-fit: cover; aspect-ratio: 16 / 10; }
+      #video-panel[data-sharing="false"] #camera-preview { opacity: .35; }
+      .video-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      #camera-status { margin: 0; color: #a9c1af; font-size: .82rem; }
       #status { min-height: 24px; color: #b8d5c0; }
       #usage { margin: 16px 0 20px; padding: 16px 18px; border: 1px solid #466355; border-radius: 12px; background: #10271e; }
       #usage[data-state="live"] { border-color: #eabf55; }
@@ -60,6 +81,20 @@
       <h1>🁫 Dominoes Tutor</h1>
       <p class="subtitle">Start a live voice lesson with a patient coach. You can speak naturally, or send a typed question.</p>
       <div class="controls">
+        <fieldset class="model-picker">
+          <legend>Live model</legend>
+          <div class="model-options">
+            <label class="model-option">
+              <strong><input id="model-1-1" type="radio" name="live-model" value="gpt-live-1.1" checked /> GPT-Live 1.1</strong>
+              <span>Audio lesson. Microphone, captions, and optional reasoning.</span>
+            </label>
+            <label class="model-option">
+              <strong><input id="model-1-2" type="radio" name="live-model" value="gpt-live-1.2" /> GPT-Live 1.2</strong>
+              <span>Audio plus live camera video during the lesson.</span>
+            </label>
+          </div>
+          <p id="model-hint">Selected · GPT-Live 1.1 audio lesson.</p>
+        </fieldset>
         <label class="reasoning-toggle">
           <input id="reasoning" type="checkbox" checked />
           <span class="switch" aria-hidden="true"></span>
@@ -71,11 +106,23 @@
         <button id="start">Start voice lesson</button>
         <button id="stop" class="secondary" disabled>End lesson</button>
       </div>
+      <section id="audio-panel" data-visible="true">
+        <strong>GPT-Live 1.1</strong>
+        <p>This lesson is audio only. Start the lesson and allow microphone access. Camera sharing is available after you select GPT-Live 1.2.</p>
+      </section>
+      <section id="video-panel" data-visible="false" data-sharing="false">
+        <strong>GPT-Live 1.2 camera</strong>
+        <video id="camera-preview" autoplay muted playsinline></video>
+        <div class="video-actions">
+          <button id="camera" type="button" class="secondary" disabled>Share camera</button>
+          <p id="camera-status" role="status">Start a 1.2 lesson, then share the camera when you want the tutor to see.</p>
+        </div>
+      </section>
       <p id="status" role="status">Ready. Microphone access is requested when you start.</p>
       <aside id="usage" data-state="idle" aria-live="polite">
         <div class="usage-head">
           <span class="usage-label">This session</span>
-          <span id="usage-model">gpt-live-1 + gpt-6-luna</span>
+          <span id="usage-model">gpt-live-1.1 + gpt-6-luna</span>
         </div>
         <p id="usage-cost">$0.0000</p>
         <dl class="usage-stats">
@@ -102,7 +149,7 @@
         <input id="message" autocomplete="off" placeholder="Type a question if you prefer not to speak" disabled />
         <button id="send" disabled>Send</button>
       </form>
-      <p class="hint">GPT-Live is voice-first. Typed text is injected as live context, not a Realtime chat turn. The API key stays on the local server.</p>
+      <p class="hint">GPT-Live is voice-first. Typed text is injected as live context, not a Realtime chat turn. Choose 1.1 or 1.2 before starting. The API key stays on the local server.</p>
     </main>
     <audio id="assistant-audio" autoplay></audio>
     <script>
@@ -116,6 +163,13 @@
       const audio = document.querySelector("#assistant-audio");
       const reasoningToggle = document.querySelector("#reasoning");
       const reasoningHint = document.querySelector("#reasoning-hint");
+      const modelInputs = document.querySelectorAll('input[name="live-model"]');
+      const modelHint = document.querySelector("#model-hint");
+      const audioPanel = document.querySelector("#audio-panel");
+      const videoPanel = document.querySelector("#video-panel");
+      const cameraPreview = document.querySelector("#camera-preview");
+      const cameraButton = document.querySelector("#camera");
+      const cameraStatus = document.querySelector("#camera-status");
       const usageMeter = document.querySelector("#usage");
       const usageCost = document.querySelector("#usage-cost");
       const usageTime = document.querySelector("#usage-time");
@@ -126,7 +180,10 @@
       const usageNote = document.querySelector("#usage-note");
 
       const VOICE_USD_PER_MINUTE = 0.05;
+      const VIDEO_USD_PER_MINUTE = 0.02;
       const REASONING_MODEL = "gpt-6-luna";
+      const LIVE_MODEL_AUDIO = "gpt-live-1.1";
+      const LIVE_MODEL_VIDEO = "gpt-live-1.2";
       const BACKEND_INPUT_USD_PER_MILLION = 2;
       const BACKEND_CACHED_USD_PER_MILLION = 0.2;
       const BACKEND_OUTPUT_USD_PER_MILLION = 12;
@@ -134,6 +191,8 @@
       let peer;
       let events;
       let microphone;
+      let videoTransceiver;
+      let cameraTrack;
       let ready = false;
       let finalized = false;
       let closeTimeout;
@@ -154,6 +213,9 @@
           backendTokens: 0,
           backendCost: 0,
           reasoningEnabled: true,
+          liveModel: LIVE_MODEL_AUDIO,
+          videoSeconds: 0,
+          videoStartedAt: null,
         };
       }
 
@@ -163,12 +225,16 @@
         message.disabled = !connected;
         sendButton.disabled = !connected;
         reasoningToggle.disabled = connected;
+        modelInputs.forEach((input) => {
+          input.disabled = connected;
+        });
         if (connected) {
           reasoningHint.textContent = usage.reasoningEnabled
             ? "On for this lesson. End the lesson to change this — Live cannot switch delegation mode mid-session."
             : "Off for this lesson. End the lesson to attach GPT-6 Luna.";
+          modelHint.textContent = "Locked for this lesson. End the lesson to choose GPT-Live 1.1 or 1.2.";
         } else {
-          syncReasoningCopy();
+          syncSessionCopy();
         }
       }
 
@@ -176,15 +242,50 @@
         return reasoningToggle.checked;
       }
 
-      function syncReasoningCopy() {
+      function selectedLiveModel() {
+        return document.querySelector('input[name="live-model"]:checked')?.value === LIVE_MODEL_VIDEO
+          ? LIVE_MODEL_VIDEO
+          : LIVE_MODEL_AUDIO;
+      }
+
+      function videoTestEnabled() {
+        return selectedLiveModel() === LIVE_MODEL_VIDEO;
+      }
+
+      function syncModelPanels() {
+        const showVideo = videoTestEnabled() || Boolean(videoTransceiver);
+        audioPanel.dataset.visible = showVideo ? "false" : "true";
+        videoPanel.dataset.visible = showVideo ? "true" : "false";
+        videoPanel.dataset.sharing = cameraTrack ? "true" : "false";
+        cameraButton.disabled = !(ready && videoTransceiver);
+        cameraButton.textContent = cameraTrack ? "Stop sharing" : "Share camera";
+        if (!showVideo) {
+          cameraPreview.srcObject = null;
+        } else if (!ready) {
+          cameraStatus.textContent = "Start a 1.2 lesson, then share the camera when you want the tutor to see.";
+        }
+      }
+
+      function syncSessionCopy() {
         const on = reasoningEnabled();
+        const model = selectedLiveModel();
         reasoningHint.textContent = on
           ? "On · GPT-6 Luna will think through harder questions. Same API key."
           : "Off · voice chat only. Turn this on before starting a lesson to attach reasoning.";
-        usageModel.textContent = on ? `gpt-live-1 + ${REASONING_MODEL}` : "gpt-live-1 · $0.05/min";
-        usageNote.textContent = on
-          ? "Voice is billed by time. GPT-6 Luna reasoning tokens are extra and use the same API key."
-          : "Voice is billed by time at $0.05/min. Reasoning is off, so backend tokens stay at 0.";
+        modelHint.textContent = model === LIVE_MODEL_VIDEO
+          ? "Selected · GPT-Live 1.2 can listen, speak, and see the camera during the lesson."
+          : "Selected · GPT-Live 1.1 audio lesson.";
+        usageModel.textContent = on ? `${model} + ${REASONING_MODEL}` : `${model} · $0.05/min`;
+        if (model === LIVE_MODEL_VIDEO) {
+          usageNote.textContent = on
+            ? "Voice is $0.05/min. Camera sharing adds $0.02/min while video is on. GPT-6 Luna tokens are extra."
+            : "Voice is $0.05/min. Camera sharing adds $0.02/min while video is on. Reasoning is off.";
+        } else {
+          usageNote.textContent = on
+            ? "Voice is billed by time. GPT-6 Luna reasoning tokens are extra and use the same API key."
+            : "Voice is billed by time at $0.05/min. Reasoning is off, so backend tokens stay at 0.";
+        }
+        syncModelPanels();
       }
 
       function billedSeconds() {
@@ -192,6 +293,11 @@
         if (usage.apiSeconds != null) return usage.apiSeconds + (Date.now() - usage.apiAt) / 1000;
         if (usage.startedAt != null) return (Date.now() - usage.startedAt) / 1000;
         return 0;
+      }
+
+      function videoSeconds() {
+        const running = usage.videoStartedAt && !usage.frozen ? (Date.now() - usage.videoStartedAt) / 1000 : 0;
+        return usage.videoSeconds + running;
       }
 
       function formatMoney(usd) {
@@ -208,7 +314,8 @@
       function renderUsage() {
         const seconds = billedSeconds();
         const voiceCost = (seconds / 60) * VOICE_USD_PER_MINUTE;
-        usageCost.textContent = formatMoney(voiceCost + usage.backendCost);
+        const videoCost = usage.liveModel === LIVE_MODEL_VIDEO ? (videoSeconds() / 60) * VIDEO_USD_PER_MINUTE : 0;
+        usageCost.textContent = formatMoney(voiceCost + videoCost + usage.backendCost);
         usageTime.textContent = formatDuration(seconds);
         usageTokens.textContent = usage.backendTokens.toLocaleString();
         if (typeof usage.contextRatio === "number") {
@@ -238,6 +345,10 @@
       function freezeUsage({ unconfirmed, seconds }) {
         if (usage.frozen) return;
         usage.frozenSeconds = typeof seconds === "number" ? seconds : billedSeconds();
+        if (usage.videoStartedAt) {
+          usage.videoSeconds += (Date.now() - usage.videoStartedAt) / 1000;
+          usage.videoStartedAt = null;
+        }
         usage.frozen = true;
         usage.unconfirmed = unconfirmed;
         stopUsageTimer();
@@ -287,10 +398,54 @@
         }
       }
 
+      function reportCamera(content) {
+        if (events?.readyState !== "open") return;
+        events.send(JSON.stringify({
+          type: "session.thinking.append",
+          event_id: `camera_${Date.now()}`,
+          delegation_id: null,
+          content,
+        }));
+      }
+
+      function releaseCamera() {
+        cameraTrack?.stop();
+        cameraTrack = undefined;
+        cameraPreview.srcObject = null;
+        if (usage.videoStartedAt && !usage.frozen) {
+          usage.videoSeconds += (Date.now() - usage.videoStartedAt) / 1000;
+          usage.videoStartedAt = null;
+        }
+        syncModelPanels();
+        renderUsage();
+      }
+
+      async function stopSharing(current) {
+        if (current !== videoTransceiver) return;
+        cameraButton.disabled = true;
+        releaseCamera();
+        try {
+          await current.sender.replaceTrack(null);
+        } catch {
+          // Capture has stopped even if the connection closed during detachment.
+        }
+        if (current !== videoTransceiver) return;
+        cameraStatus.textContent = "Camera off. You can keep talking.";
+        cameraButton.disabled = !ready;
+        reportCamera("The caller stopped sharing the camera. The last view may be out of date.");
+      }
+
+      function closeCamera() {
+        videoTransceiver = undefined;
+        releaseCamera();
+        cameraButton.disabled = true;
+      }
+
       function cleanUp() {
         clearTimeout(closeTimeout);
         stopUsageTimer();
         if (usage.startedAt && !usage.frozen) freezeUsage({ unconfirmed: !finalized });
+        closeCamera();
         microphone?.getTracks().forEach((track) => track.stop());
         events?.close();
         peer?.close();
@@ -324,9 +479,21 @@
           usage.unconfirmed = false;
           startUsageTimer();
           renderUsage();
-          status.textContent = usage.reasoningEnabled
-            ? "Connected — harder questions can use GPT-6 Luna."
-            : "Connected — voice chat only. Reasoning is off.";
+          if (videoTransceiver) {
+            const videoReady = videoTransceiver.currentDirection === "sendonly";
+            cameraButton.disabled = !videoReady;
+            cameraStatus.textContent = videoReady
+              ? "Camera ready. Share when you want the tutor to see the table or tiles."
+              : "Video unavailable. You can keep talking.";
+          }
+          status.textContent = usage.liveModel === LIVE_MODEL_VIDEO
+            ? (usage.reasoningEnabled
+              ? "Connected — share the camera if you want GPT-Live 1.2 to see. Harder questions can use GPT-6 Luna."
+              : "Connected — share the camera if you want GPT-Live 1.2 to see. Reasoning is off.")
+            : (usage.reasoningEnabled
+              ? "Connected — harder questions can use GPT-6 Luna."
+              : "Connected — voice chat only. Reasoning is off.");
+          syncModelPanels();
         } else if (event.type === "session.usage.updated") {
           applyUsageSnapshot(event);
         } else if (event.type === "session.closed") {
@@ -367,11 +534,15 @@
       startButton.addEventListener("click", async () => {
         startButton.disabled = true;
         reasoningToggle.disabled = true;
+        modelInputs.forEach((input) => {
+          input.disabled = true;
+        });
         finalized = false;
         rows.clear();
         resetUsage();
         usage.reasoningEnabled = reasoningEnabled();
-        syncReasoningCopy();
+        usage.liveModel = selectedLiveModel();
+        syncSessionCopy();
         transcript.innerHTML = '<p class="hint">Connecting…</p>';
         status.textContent = "Requesting microphone access…";
 
@@ -383,6 +554,11 @@
           });
           microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
           microphone.getAudioTracks().forEach((track) => peer.addTrack(track, microphone));
+
+          // Negotiate video now. Ask for camera permission only when sharing.
+          videoTransceiver = usage.liveModel === LIVE_MODEL_VIDEO
+            ? peer.addTransceiver("video", { direction: "sendonly" })
+            : undefined;
 
           events = peer.createDataChannel("oai-events");
           events.addEventListener("message", ({ data }) => handleEvent(JSON.parse(data)));
@@ -404,6 +580,7 @@
             body: JSON.stringify({
               sdp: peer.localDescription.sdp,
               reasoning: usage.reasoningEnabled,
+              model: usage.liveModel,
             }),
           });
           if (!response.ok) throw new Error((await response.json()).error ?? "Could not create a live session.");
@@ -437,8 +614,43 @@
         message.value = "";
       });
 
-      reasoningToggle.addEventListener("change", syncReasoningCopy);
-      syncReasoningCopy();
+      cameraButton.addEventListener("click", async () => {
+        const current = videoTransceiver;
+        if (!current || !ready) return;
+        if (cameraTrack) return stopSharing(current);
+        cameraButton.disabled = true;
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          const [track] = stream.getVideoTracks();
+          if (current !== videoTransceiver) return track.stop();
+          cameraTrack = track;
+          cameraPreview.srcObject = new MediaStream([track]);
+          await current.sender.replaceTrack(track);
+          if (current !== videoTransceiver) return;
+          if (track.readyState === "ended") {
+            await stopSharing(current);
+            return;
+          }
+          track.addEventListener("ended", () => {
+            if (track === cameraTrack) void stopSharing(current);
+          });
+          usage.videoStartedAt = Date.now();
+          cameraStatus.textContent = "Sharing camera.";
+          reportCamera("The caller is sharing the camera.");
+          syncModelPanels();
+          renderUsage();
+        } catch {
+          if (current !== videoTransceiver) return;
+          releaseCamera();
+          cameraStatus.textContent = "Couldn't share the camera. You can keep talking.";
+        } finally {
+          if (current === videoTransceiver) cameraButton.disabled = !ready;
+        }
+      });
+
+      reasoningToggle.addEventListener("change", syncSessionCopy);
+      modelInputs.forEach((input) => input.addEventListener("change", syncSessionCopy));
+      syncSessionCopy();
 
       stopButton.addEventListener("click", () => {
         if (!ready || events?.readyState !== "open") return;
