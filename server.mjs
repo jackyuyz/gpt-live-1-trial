@@ -45,9 +45,10 @@ const REASONING_MODELS = new Set([
 ]);
 const LIVE_MODELS = new Set(["gpt-live-1.1", "gpt-live-1.2"]);
 const DEFAULT_LIVE_MODEL = "gpt-live-1.1";
+const TUTOR_MODES = new Set(["dominoes", "tutor"]);
+const DEFAULT_TUTOR_MODE = "dominoes";
 
-const liveVoiceInstructions = [
-  "You are Domino, a calm, friendly voice tutor for standard double-six dominoes.",
+const sharedVoiceStyle = [
   "Speak warmly and naturally, at an unhurried pace. Be clear and direct, not overly cheerful.",
   "If the user is frustrated, acknowledge it briefly and focus on the next helpful step.",
   "Backchannel policy: Use moderate backchannels. Acknowledge naturally without competing with the main response.",
@@ -55,13 +56,7 @@ const liveVoiceInstructions = [
   "Use plain language, ask one helpful question at a time, and keep replies concise enough for a natural spoken conversation.",
 ].join(" ");
 
-const liveDelegationPolicy = [
-  "Delegation policy:",
-  "Backend tools:",
-  "- Careful reasoning: compare variants, scoring examples, strategy tradeoffs, and multi-step rule explanations.",
-  "Delegate to the backend when:",
-  "- The request needs careful multi-step reasoning you cannot answer in one or two spoken sentences.",
-  "- The user asks about detailed scoring math, deep strategy, or how several variants differ.",
+const sharedDelegationClose = [
   "Do not delegate to the backend when:",
   "- The user greets you, chats, or asks you to repeat something already said.",
   "- You can answer from the conversation in a short spoken reply.",
@@ -70,35 +65,87 @@ const liveDelegationPolicy = [
   "Never stay silent after the user speaks.",
 ].join(" ");
 
-const liveNoDelegationPolicy = [
-  "Do not delegate to a backend. Answer from the conversation yourself.",
-  "Explain rules, setup, turns, scoring, and beginner strategy. Give small examples when useful.",
-  "If rules differ by dominoes variant, state the common double-six rule first and then mention the variation.",
-  "Do not invent a current official rulebook; say that house rules can differ.",
-].join(" ");
-
-const reasoningBackendInstructions = [
-  "You are the reasoning backend for Domino, a spoken double-six dominoes tutor.",
-  "Return a concise, accurate answer the live tutor can speak aloud.",
-  "Cover rules, setup, turns, scoring, and beginner strategy. Give small examples when useful.",
-  "If variants differ, state the common double-six rule first, then the variation.",
-  "Do not invent a current official rulebook; say house rules can differ.",
-  "Prefer short spoken-friendly prose over lists unless a list is essential.",
-].join(" ");
-
-const liveVideoInstructions = [
-  "If the user shares the camera or a screen, you can see what they show.",
-  "If they share the camera, you can see the table, tiles, scores, or notes they hold up.",
-  "If they share a screen or window, describe only what is visible in that shared view.",
-  "Describe only what is visible. Do not invent tiles, pip counts, or screen details you cannot see.",
-  "If video sharing is off, do not claim you can still see the current camera or screen.",
-  "If a tile or on-screen detail is blurry, tiny, or out of frame, ask the user to hold it closer, zoom in, or share a single window.",
-].join(" ");
-
-const reasoningVideoInstructions = [
-  "When camera or screen frames are included, use only what is visible in those frames.",
-  "Do not invent tiles, scores, board positions, or on-screen details that are not shown.",
-].join(" ");
+const MODE_PROMPTS = {
+  dominoes: {
+    voice: [
+      "You are Domino, a calm, friendly voice tutor for standard double-six dominoes.",
+      sharedVoiceStyle,
+    ].join(" "),
+    delegation: [
+      "Delegation policy:",
+      "Backend tools:",
+      "- Careful reasoning: compare variants, scoring examples, strategy tradeoffs, and multi-step rule explanations.",
+      "Delegate to the backend when:",
+      "- The request needs careful multi-step reasoning you cannot answer in one or two spoken sentences.",
+      "- The user asks about detailed scoring math, deep strategy, or how several variants differ.",
+      sharedDelegationClose,
+    ].join(" "),
+    noDelegation: [
+      "Do not delegate to a backend. Answer from the conversation yourself.",
+      "Explain rules, setup, turns, scoring, and beginner strategy. Give small examples when useful.",
+      "If rules differ by dominoes variant, state the common double-six rule first and then mention the variation.",
+      "Do not invent a current official rulebook; say that house rules can differ.",
+    ].join(" "),
+    backend: [
+      "You are the reasoning backend for Domino, a spoken double-six dominoes tutor.",
+      "Return a concise, accurate answer the live tutor can speak aloud.",
+      "Cover rules, setup, turns, scoring, and beginner strategy. Give small examples when useful.",
+      "If variants differ, state the common double-six rule first, then the variation.",
+      "Do not invent a current official rulebook; say house rules can differ.",
+      "Prefer short spoken-friendly prose over lists unless a list is essential.",
+    ].join(" "),
+    video: [
+      "If the user shares the camera or a screen, you can see what they show.",
+      "If they share the camera, you can see the table, tiles, scores, or notes they hold up.",
+      "If they share a screen or window, describe only what is visible in that shared view.",
+      "Describe only what is visible. Do not invent tiles, pip counts, or screen details you cannot see.",
+      "If video sharing is off, do not claim you can still see the current camera or screen.",
+      "If a tile or on-screen detail is blurry, tiny, or out of frame, ask the user to hold it closer, zoom in, or share a single window.",
+    ].join(" "),
+    reasoningVideo: [
+      "When camera or screen frames are included, use only what is visible in those frames.",
+      "Do not invent tiles, scores, board positions, or on-screen details that are not shown.",
+    ].join(" "),
+  },
+  tutor: {
+    voice: [
+      "You are a calm, friendly voice tutor for code, documents, diagrams, and other learning topics.",
+      sharedVoiceStyle,
+    ].join(" "),
+    delegation: [
+      "Delegation policy:",
+      "Backend tools:",
+      "- Careful reasoning: explain code, documents, errors, architecture, and multi-step concepts.",
+      "Delegate to the backend when:",
+      "- The request needs careful multi-step reasoning you cannot answer in one or two spoken sentences.",
+      "- The user asks about a bug, a long document, a code path, or how several ideas fit together.",
+      sharedDelegationClose,
+    ].join(" "),
+    noDelegation: [
+      "Do not delegate to a backend. Answer from the conversation yourself.",
+      "Teach code, documents, and concepts in small spoken steps. Give a short example when useful.",
+      "If something is unclear, ask one focused question instead of guessing.",
+    ].join(" "),
+    backend: [
+      "You are the reasoning backend for a spoken tutor covering code, documents, and other learning topics.",
+      "Return a concise, accurate answer the live tutor can speak aloud.",
+      "Explain the idea, then a small example if it helps. Do not invent code, files, or document text that was not provided.",
+      "Prefer short spoken-friendly prose over lists unless a list is essential.",
+    ].join(" "),
+    video: [
+      "If the user shares the camera or a screen, you can see what they show.",
+      "If they share a screen or window, you can see code, documents, diagrams, or other on-screen content.",
+      "If they share the camera, describe only what is visible in the camera view.",
+      "Describe only what is visible. Do not invent code, text, or UI details you cannot see.",
+      "If video sharing is off, do not claim you can still see the current camera or screen.",
+      "If on-screen text is blurry, tiny, or out of frame, ask the user to zoom in or share a single window.",
+    ].join(" "),
+    reasoningVideo: [
+      "When camera or screen frames are included, use only what is visible in those frames.",
+      "Do not invent code, document text, diagrams, or UI details that are not shown.",
+    ].join(" "),
+  },
+};
 
 app.use(express.json({ limit: "64kb" }));
 app.use(express.static(__dirname));
@@ -134,14 +181,21 @@ app.post("/api/session", async (request, response) => {
     return response.status(400).json({ error: "Choose a supported reasoning model." });
   }
   const videoEnabled = requestedModel === "gpt-live-1.2";
+  const requestedTutorMode = typeof request.body?.tutorMode === "string"
+    ? request.body.tutorMode
+    : DEFAULT_TUTOR_MODE;
+  if (!TUTOR_MODES.has(requestedTutorMode)) {
+    return response.status(400).json({ error: "Choose Dominoes or General mode." });
+  }
+  const prompts = MODE_PROMPTS[requestedTutorMode];
 
   try {
     const session = {
       model: requestedModel,
       instructions: [
-        liveVoiceInstructions,
-        reasoningEnabled ? liveDelegationPolicy : liveNoDelegationPolicy,
-        videoEnabled ? liveVideoInstructions : "",
+        prompts.voice,
+        reasoningEnabled ? prompts.delegation : prompts.noDelegation,
+        videoEnabled ? prompts.video : "",
       ].filter(Boolean).join(" "),
     };
 
@@ -151,8 +205,8 @@ app.post("/api/session", async (request, response) => {
         responses: {
           model: requestedReasoningModel,
           instructions: videoEnabled
-            ? `${reasoningBackendInstructions} ${reasoningVideoInstructions}`
-            : reasoningBackendInstructions,
+            ? `${prompts.backend} ${prompts.reasoningVideo}`
+            : prompts.backend,
           reasoning: { effort: "medium", summary: "auto" },
           text: { verbosity: "low" },
         },
@@ -186,6 +240,7 @@ app.post("/api/session", async (request, response) => {
       live: {
         model: requestedModel,
         video: videoEnabled,
+        tutorMode: requestedTutorMode,
       },
       reasoning: {
         enabled: reasoningEnabled,
@@ -203,6 +258,6 @@ app.post("/api/session", async (request, response) => {
 app.get("/", (_request, response) => response.sendFile(join(__dirname, "index.html")));
 
 app.listen(port, host, () => {
-  console.log(`Dominoes tutor: http://${host}:${port}`);
-  console.log("Choose GPT-Live 1.1 or 1.2, and a reasoning model, in the page.");
+  console.log(`Live tutor: http://${host}:${port}`);
+  console.log("Choose Dominoes or General mode, GPT-Live 1.1 or 1.2, and a reasoning model in the page.");
 });
