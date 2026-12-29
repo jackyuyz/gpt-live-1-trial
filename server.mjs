@@ -31,8 +31,18 @@ const app = express();
 const port = Number(process.env.PORT ?? 3000);
 const host = "127.0.0.1";
 
-// OpenAI's GPT-Live guide: start with gpt-6-luna for the Responses reasoning backend.
-const REASONING_MODEL = "gpt-6-luna";
+// OpenAI's GPT-Live guide: start with gpt-6-luna, or try gpt-6-sol for harder backend tasks.
+const DEFAULT_REASONING_MODEL = "gpt-6-luna";
+const REASONING_MODELS = new Set([
+  "gpt-6-luna",
+  "gpt-6.1-terra",
+  "gpt-6-sol",
+  "gpt-6.1-sol",
+  "gpt-6.2-sol",
+  "gpt-6-astra",
+  "gpt-6.2-astra",
+  "gpt-6.3-astra",
+]);
 const LIVE_MODELS = new Set(["gpt-live-1.1", "gpt-live-1.2"]);
 const DEFAULT_LIVE_MODEL = "gpt-live-1.1";
 
@@ -77,23 +87,28 @@ const reasoningBackendInstructions = [
 ].join(" ");
 
 const liveVideoInstructions = [
-  "If the user shares the camera, you can see the table, tiles, scores, or notes they show.",
-  "Describe only what is visible. Do not invent tiles or pip counts you cannot see.",
-  "If the camera is off, do not claim you can still see the current board.",
-  "If a tile is blurry or out of frame, ask the user to hold it closer or steadier.",
+  "If the user shares the camera or a screen, you can see what they show.",
+  "If they share the camera, you can see the table, tiles, scores, or notes they hold up.",
+  "If they share a screen or window, describe only what is visible in that shared view.",
+  "Describe only what is visible. Do not invent tiles, pip counts, or screen details you cannot see.",
+  "If video sharing is off, do not claim you can still see the current camera or screen.",
+  "If a tile or on-screen detail is blurry, tiny, or out of frame, ask the user to hold it closer, zoom in, or share a single window.",
 ].join(" ");
 
 const reasoningVideoInstructions = [
-  "When camera frames are included, use only what is visible in those frames.",
-  "Do not invent tiles, scores, or board positions that are not shown.",
+  "When camera or screen frames are included, use only what is visible in those frames.",
+  "Do not invent tiles, scores, board positions, or on-screen details that are not shown.",
 ].join(" ");
 
 app.use(express.json({ limit: "64kb" }));
 app.use(express.static(__dirname));
 
 app.post("/api/session", async (request, response) => {
-  const expectedOrigin = `http://${host}:${port}`;
-  if (request.headers.origin !== expectedOrigin) {
+  const allowedOrigins = new Set([
+    `http://${host}:${port}`,
+    `http://localhost:${port}`,
+  ]);
+  if (!allowedOrigins.has(request.headers.origin)) {
     return response.status(403).json({ error: "Unexpected request origin." });
   }
 
@@ -112,6 +127,12 @@ app.post("/api/session", async (request, response) => {
   if (!LIVE_MODELS.has(requestedModel)) {
     return response.status(400).json({ error: "Choose gpt-live-1.1 or gpt-live-1.2." });
   }
+  const requestedReasoningModel = typeof request.body?.reasoningModel === "string"
+    ? request.body.reasoningModel
+    : DEFAULT_REASONING_MODEL;
+  if (reasoningEnabled && !REASONING_MODELS.has(requestedReasoningModel)) {
+    return response.status(400).json({ error: "Choose a supported reasoning model." });
+  }
   const videoEnabled = requestedModel === "gpt-live-1.2";
 
   try {
@@ -128,7 +149,7 @@ app.post("/api/session", async (request, response) => {
       session.delegation = {
         type: "responses",
         responses: {
-          model: REASONING_MODEL,
+          model: requestedReasoningModel,
           instructions: videoEnabled
             ? `${reasoningBackendInstructions} ${reasoningVideoInstructions}`
             : reasoningBackendInstructions,
@@ -168,7 +189,7 @@ app.post("/api/session", async (request, response) => {
       },
       reasoning: {
         enabled: reasoningEnabled,
-        model: reasoningEnabled ? REASONING_MODEL : null,
+        model: reasoningEnabled ? requestedReasoningModel : null,
       },
     });
   } catch (error) {
@@ -183,5 +204,5 @@ app.get("/", (_request, response) => response.sendFile(join(__dirname, "index.ht
 
 app.listen(port, host, () => {
   console.log(`Dominoes tutor: http://${host}:${port}`);
-  console.log("Choose GPT-Live 1.1 audio or GPT-Live 1.2 with camera video in the page.");
+  console.log("Choose GPT-Live 1.1 or 1.2, and a reasoning model, in the page.");
 });

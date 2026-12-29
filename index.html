@@ -44,7 +44,8 @@
       @media (max-width: 520px) {
         .model-options { grid-template-columns: 1fr; }
       }
-      #camera-preview { width: 100%; max-height: 240px; border-radius: 10px; background: #07150f; object-fit: cover; aspect-ratio: 16 / 10; }
+      #camera-preview { width: 100%; max-height: 280px; border-radius: 10px; background: #07150f; object-fit: cover; aspect-ratio: 16 / 10; }
+      #video-panel[data-source="screen"] #camera-preview { object-fit: contain; }
       #video-panel[data-sharing="false"] #camera-preview { opacity: .35; }
       .video-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
       #camera-status { margin: 0; color: #a9c1af; font-size: .82rem; }
@@ -74,6 +75,25 @@
       form { display: flex; gap: 10px; margin-top: 16px; }
       form input { min-width: 0; flex: 1; border: 1px solid #567062; border-radius: 10px; padding: 12px; font: inherit; color: inherit; background: #10271e; }
       .hint { color: #a9c1af; font-size: .88rem; }
+      .reasoning-model { display: grid; gap: 6px; width: 100%; margin: 0 0 8px; padding: 12px 14px; border: 1px solid #466355; border-radius: 12px; background: #10271e; }
+      .reasoning-model span { color: #a9c1af; font-size: .82rem; }
+      .reasoning-model select { width: 100%; border: 1px solid #567062; border-radius: 10px; padding: 10px 12px; font: inherit; color: inherit; background: #17372a; }
+      .reasoning-model:has(select:disabled) { opacity: .72; }
+      #price-dialog { width: min(860px, calc(100% - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid #567062; border-radius: 16px; background: #17372a; color: #f8f6ec; }
+      #price-dialog::backdrop { background: #07150fcc; }
+      .price-dialog-body { padding: 22px; overflow: auto; max-height: calc(100vh - 32px); }
+      .price-dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+      .price-dialog-head h2 { margin: 0; font-size: 1.35rem; }
+      .price-dialog-body h3 { margin: 18px 0 8px; font-size: 1rem; }
+      .price-table-wrap { overflow-x: auto; }
+      .price-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+      .price-table th, .price-table td { padding: 8px 10px; border-bottom: 1px solid #466355; text-align: left; white-space: nowrap; }
+      .price-table th { color: #eabf55; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
+      .price-table td.num { font-variant-numeric: tabular-nums; }
+      .price-note { margin: 12px 0 0; color: #a9c1af; font-size: .8rem; line-height: 1.45; }
+      .price-dialog-body > .price-note:first-of-type { margin-top: 0; }
+      .price-note a { color: #eabf55; }
+      .price-table tr[data-default="true"] td { background: #1d4333; }
     </style>
   </head>
   <body>
@@ -90,7 +110,7 @@
             </label>
             <label class="model-option">
               <strong><input id="model-1-2" type="radio" name="live-model" value="gpt-live-1.2" /> GPT-Live 1.2</strong>
-              <span>Audio plus live camera video during the lesson.</span>
+              <span>Audio plus camera or screen sharing during the lesson.</span>
             </label>
           </div>
           <p id="model-hint">Selected · GPT-Live 1.1 audio lesson.</p>
@@ -103,20 +123,37 @@
             <span id="reasoning-hint">On · GPT-6 Luna will think through harder questions. Same API key.</span>
           </span>
         </label>
+        <label class="reasoning-model">
+          <strong>Reasoning model</strong>
+          <select id="reasoning-model">
+            <option value="gpt-6-luna" selected>GPT-6 Luna · recommended default</option>
+            <option value="gpt-6.1-terra">GPT-6.1 Terra</option>
+            <option value="gpt-6-sol">GPT-6 Sol · harder Live tasks</option>
+            <option value="gpt-6.1-sol">GPT-6.1 Sol</option>
+            <option value="gpt-6.2-sol">GPT-6.2 Sol · everyday</option>
+            <option value="gpt-6-astra">GPT-6 Astra</option>
+            <option value="gpt-6.2-astra">GPT-6.2 Astra</option>
+            <option value="gpt-6.3-astra">GPT-6.3 Astra · flagship</option>
+          </select>
+          <span id="reasoning-model-hint">OpenAI currently recommends starting GPT-Live with gpt-6-luna.</span>
+        </label>
         <button id="start">Start voice lesson</button>
         <button id="stop" class="secondary" disabled>End lesson</button>
+        <button id="price" class="secondary" type="button">Price</button>
       </div>
       <section id="audio-panel" data-visible="true">
         <strong>GPT-Live 1.1</strong>
-        <p>This lesson is audio only. Start the lesson and allow microphone access. Camera sharing is available after you select GPT-Live 1.2.</p>
+        <p>This lesson is audio only. Start the lesson and allow microphone access. Camera or screen sharing is available after you select GPT-Live 1.2.</p>
       </section>
-      <section id="video-panel" data-visible="false" data-sharing="false">
-        <strong>GPT-Live 1.2 camera</strong>
+      <section id="video-panel" data-visible="false" data-sharing="false" data-source="none">
+        <strong>GPT-Live 1.2 video</strong>
         <video id="camera-preview" autoplay muted playsinline></video>
         <div class="video-actions">
           <button id="camera" type="button" class="secondary" disabled>Share camera</button>
-          <p id="camera-status" role="status">Start a 1.2 lesson, then share the camera when you want the tutor to see.</p>
+          <button id="screen" type="button" class="secondary" disabled>Share screen</button>
+          <p id="camera-status" role="status">Start a 1.2 lesson, then share the camera or your screen. You can switch during the lesson without reconnecting.</p>
         </div>
+        <p>Share one source at a time. Chrome and Safari will show the system picker so you can choose a whole screen or a single window. If macOS asks for Screen Recording, allow the browser, then start sharing again.</p>
       </section>
       <p id="status" role="status">Ready. Microphone access is requested when you start.</p>
       <aside id="usage" data-state="idle" aria-live="polite">
@@ -151,6 +188,115 @@
       </form>
       <p class="hint">GPT-Live is voice-first. Typed text is injected as live context, not a Realtime chat turn. Choose 1.1 or 1.2 before starting. The API key stays on the local server.</p>
     </main>
+    <dialog id="price-dialog" aria-labelledby="price-title">
+      <div class="price-dialog-body">
+        <div class="price-dialog-head">
+          <h2 id="price-title">Price comparison</h2>
+          <button id="price-close" class="secondary" type="button">Close</button>
+        </div>
+        <p class="price-note">OpenAI API Standard rates from the current pricing and model pages. Live sessions are billed per second. Reasoning models are billed per 1M tokens. Short-context Standard rates are shown.</p>
+        <h3>GPT-Live models</h3>
+        <div class="price-table-wrap">
+          <table class="price-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Active audio</th>
+                <th>Active + video</th>
+                <th>Standby</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>gpt-live-1.1</td>
+                <td class="num">$0.05 / min</td>
+                <td class="num">—</td>
+                <td class="num">$0.02 / min</td>
+              </tr>
+              <tr>
+                <td>gpt-live-1.2</td>
+                <td class="num">$0.05 / min</td>
+                <td class="num">$0.07 / min</td>
+                <td class="num">$0.02 / min</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Reasoning models · USD per 1M tokens</h3>
+        <div class="price-table-wrap">
+          <table class="price-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Input</th>
+                <th>Cached input</th>
+                <th>Output</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-default="true">
+                <td>gpt-6-luna</td>
+                <td class="num">$0.10</td>
+                <td class="num">$0.01</td>
+                <td class="num">$0.50</td>
+                <td>Live default</td>
+              </tr>
+              <tr>
+                <td>gpt-6.1-terra</td>
+                <td class="num">$1.00</td>
+                <td class="num">$0.05</td>
+                <td class="num">$5.00</td>
+                <td>Fast visual reasoning</td>
+              </tr>
+              <tr>
+                <td>gpt-6-sol</td>
+                <td class="num">$2.00</td>
+                <td class="num">$0.20</td>
+                <td class="num">$10.00</td>
+                <td>Live harder tasks</td>
+              </tr>
+              <tr>
+                <td>gpt-6.1-sol</td>
+                <td class="num">$2.00</td>
+                <td class="num">$0.10</td>
+                <td class="num">$10.00</td>
+                <td>Near-Astra, lower cost</td>
+              </tr>
+              <tr>
+                <td>gpt-6.2-sol</td>
+                <td class="num">$2.00</td>
+                <td class="num">$0.10</td>
+                <td class="num">$10.00</td>
+                <td>Current everyday model</td>
+              </tr>
+              <tr>
+                <td>gpt-6-astra</td>
+                <td class="num">$10.00</td>
+                <td class="num">$1.00</td>
+                <td class="num">$50.00</td>
+                <td>Previous flagship</td>
+              </tr>
+              <tr>
+                <td>gpt-6.2-astra</td>
+                <td class="num">$8.00</td>
+                <td class="num">$0.40</td>
+                <td class="num">$40.00</td>
+                <td>Coding and computer use</td>
+              </tr>
+              <tr>
+                <td>gpt-6.3-astra</td>
+                <td class="num">$8.00</td>
+                <td class="num">$0.40</td>
+                <td class="num">$40.00</td>
+                <td>Current flagship</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="price-note">For gpt-live-1.2, the extra $0.02 / min applies only while the camera or screen is sharing. Backend model and tool charges are billed separately. Long-context, Fast, Batch, and regional rates can differ. Source: <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noreferrer">OpenAI API pricing</a>.</p>
+      </div>
+    </dialog>
     <audio id="assistant-audio" autoplay></audio>
     <script>
       const startButton = document.querySelector("#start");
@@ -163,12 +309,18 @@
       const audio = document.querySelector("#assistant-audio");
       const reasoningToggle = document.querySelector("#reasoning");
       const reasoningHint = document.querySelector("#reasoning-hint");
+      const reasoningModelSelect = document.querySelector("#reasoning-model");
+      const reasoningModelHint = document.querySelector("#reasoning-model-hint");
+      const priceButton = document.querySelector("#price");
+      const priceDialog = document.querySelector("#price-dialog");
+      const priceCloseButton = document.querySelector("#price-close");
       const modelInputs = document.querySelectorAll('input[name="live-model"]');
       const modelHint = document.querySelector("#model-hint");
       const audioPanel = document.querySelector("#audio-panel");
       const videoPanel = document.querySelector("#video-panel");
       const cameraPreview = document.querySelector("#camera-preview");
       const cameraButton = document.querySelector("#camera");
+      const screenButton = document.querySelector("#screen");
       const cameraStatus = document.querySelector("#camera-status");
       const usageMeter = document.querySelector("#usage");
       const usageCost = document.querySelector("#usage-cost");
@@ -181,18 +333,27 @@
 
       const VOICE_USD_PER_MINUTE = 0.05;
       const VIDEO_USD_PER_MINUTE = 0.02;
-      const REASONING_MODEL = "gpt-6-luna";
+      const DEFAULT_REASONING_MODEL = "gpt-6-luna";
       const LIVE_MODEL_AUDIO = "gpt-live-1.1";
       const LIVE_MODEL_VIDEO = "gpt-live-1.2";
-      const BACKEND_INPUT_USD_PER_MILLION = 2;
-      const BACKEND_CACHED_USD_PER_MILLION = 0.2;
-      const BACKEND_OUTPUT_USD_PER_MILLION = 12;
+      const REASONING_RATES = {
+        "gpt-6-luna": { input: 0.10, cached: 0.01, output: 0.50, label: "GPT-6 Luna" },
+        "gpt-6.1-terra": { input: 1.00, cached: 0.05, output: 5.00, label: "GPT-6.1 Terra" },
+        "gpt-6-sol": { input: 2.00, cached: 0.20, output: 10.00, label: "GPT-6 Sol" },
+        "gpt-6.1-sol": { input: 2.00, cached: 0.10, output: 10.00, label: "GPT-6.1 Sol" },
+        "gpt-6.2-sol": { input: 2.00, cached: 0.10, output: 10.00, label: "GPT-6.2 Sol" },
+        "gpt-6-astra": { input: 10.00, cached: 1.00, output: 50.00, label: "GPT-6 Astra" },
+        "gpt-6.2-astra": { input: 8.00, cached: 0.40, output: 40.00, label: "GPT-6.2 Astra" },
+        "gpt-6.3-astra": { input: 8.00, cached: 0.40, output: 40.00, label: "GPT-6.3 Astra" },
+      };
 
       let peer;
       let events;
       let microphone;
       let videoTransceiver;
-      let cameraTrack;
+      let videoTrack;
+      let shareSource = null;
+      let shareBusy = false;
       let ready = false;
       let finalized = false;
       let closeTimeout;
@@ -213,6 +374,7 @@
           backendTokens: 0,
           backendCost: 0,
           reasoningEnabled: true,
+          reasoningModel: DEFAULT_REASONING_MODEL,
           liveModel: LIVE_MODEL_AUDIO,
           videoSeconds: 0,
           videoStartedAt: null,
@@ -228,10 +390,11 @@
         modelInputs.forEach((input) => {
           input.disabled = connected;
         });
+        syncReasoningModelControl(connected);
         if (connected) {
           reasoningHint.textContent = usage.reasoningEnabled
-            ? "On for this lesson. End the lesson to change this — Live cannot switch delegation mode mid-session."
-            : "Off for this lesson. End the lesson to attach GPT-6 Luna.";
+            ? `On for this lesson with ${reasoningLabel(usage.reasoningModel)}. End the lesson to change this.`
+            : "Off for this lesson. End the lesson to attach a reasoning model.";
           modelHint.textContent = "Locked for this lesson. End the lesson to choose GPT-Live 1.1 or 1.2.";
         } else {
           syncSessionCopy();
@@ -240,6 +403,26 @@
 
       function reasoningEnabled() {
         return reasoningToggle.checked;
+      }
+
+      function selectedReasoningModel() {
+        return REASONING_RATES[reasoningModelSelect.value] ? reasoningModelSelect.value : DEFAULT_REASONING_MODEL;
+      }
+
+      function reasoningLabel(model) {
+        return REASONING_RATES[model]?.label ?? model;
+      }
+
+      function reasoningRates(model = selectedReasoningModel()) {
+        return REASONING_RATES[model] ?? REASONING_RATES[DEFAULT_REASONING_MODEL];
+      }
+
+      function syncReasoningModelControl(connected = reasoningToggle.disabled) {
+        const enabled = reasoningEnabled() && !connected;
+        reasoningModelSelect.disabled = !enabled;
+        reasoningModelHint.textContent = reasoningEnabled()
+          ? `${reasoningLabel(selectedReasoningModel())} will handle harder questions. OpenAI currently recommends starting GPT-Live with gpt-6-luna.`
+          : "Turn reasoning on to choose a backend model.";
       }
 
       function selectedLiveModel() {
@@ -252,39 +435,53 @@
         return selectedLiveModel() === LIVE_MODEL_VIDEO;
       }
 
+      function canShareScreen() {
+        return typeof navigator.mediaDevices?.getDisplayMedia === "function";
+      }
+
+      function syncVideoButtons() {
+        const canShare = ready && Boolean(videoTransceiver) && !shareBusy;
+        cameraButton.disabled = !canShare;
+        screenButton.disabled = !canShare || !canShareScreen();
+        cameraButton.textContent = shareSource === "camera" ? "Stop camera" : "Share camera";
+        screenButton.textContent = shareSource === "screen" ? "Stop screen" : "Share screen";
+      }
+
       function syncModelPanels() {
         const showVideo = videoTestEnabled() || Boolean(videoTransceiver);
         audioPanel.dataset.visible = showVideo ? "false" : "true";
         videoPanel.dataset.visible = showVideo ? "true" : "false";
-        videoPanel.dataset.sharing = cameraTrack ? "true" : "false";
-        cameraButton.disabled = !(ready && videoTransceiver);
-        cameraButton.textContent = cameraTrack ? "Stop sharing" : "Share camera";
+        videoPanel.dataset.sharing = videoTrack ? "true" : "false";
+        videoPanel.dataset.source = shareSource ?? "none";
+        syncVideoButtons();
         if (!showVideo) {
           cameraPreview.srcObject = null;
         } else if (!ready) {
-          cameraStatus.textContent = "Start a 1.2 lesson, then share the camera when you want the tutor to see.";
+          cameraStatus.textContent = "Start a 1.2 lesson, then share the camera or your screen. You can switch during the lesson without reconnecting.";
         }
       }
 
       function syncSessionCopy() {
         const on = reasoningEnabled();
         const model = selectedLiveModel();
+        const reasoningModel = selectedReasoningModel();
         reasoningHint.textContent = on
-          ? "On · GPT-6 Luna will think through harder questions. Same API key."
+          ? `On · ${reasoningLabel(reasoningModel)} will think through harder questions. Same API key.`
           : "Off · voice chat only. Turn this on before starting a lesson to attach reasoning.";
         modelHint.textContent = model === LIVE_MODEL_VIDEO
-          ? "Selected · GPT-Live 1.2 can listen, speak, and see the camera during the lesson."
+          ? "Selected · GPT-Live 1.2 can listen, speak, and see the camera or your screen during the lesson."
           : "Selected · GPT-Live 1.1 audio lesson.";
-        usageModel.textContent = on ? `${model} + ${REASONING_MODEL}` : `${model} · $0.05/min`;
+        usageModel.textContent = on ? `${model} + ${reasoningModel}` : `${model} · $0.05/min`;
         if (model === LIVE_MODEL_VIDEO) {
           usageNote.textContent = on
-            ? "Voice is $0.05/min. Camera sharing adds $0.02/min while video is on. GPT-6 Luna tokens are extra."
-            : "Voice is $0.05/min. Camera sharing adds $0.02/min while video is on. Reasoning is off.";
+            ? `Voice is $0.05/min. Camera or screen sharing adds $0.02/min while video is on. ${reasoningLabel(reasoningModel)} tokens are extra.`
+            : "Voice is $0.05/min. Camera or screen sharing adds $0.02/min while video is on. Reasoning is off.";
         } else {
           usageNote.textContent = on
-            ? "Voice is billed by time. GPT-6 Luna reasoning tokens are extra and use the same API key."
+            ? `Voice is billed by time. ${reasoningLabel(reasoningModel)} reasoning tokens are extra and use the same API key.`
             : "Voice is billed by time at $0.05/min. Reasoning is off, so backend tokens stay at 0.";
         }
+        syncReasoningModelControl(reasoningToggle.disabled);
         syncModelPanels();
       }
 
@@ -381,7 +578,8 @@
         const output = Number(response.usage.output_tokens) || 0;
         const cached = Number(response.usage.input_tokens_details?.cached_tokens ?? response.usage.input_token_details?.cached_tokens) || 0;
         const uncached = Math.max(0, input - cached);
-        usage.backendCost += (uncached * BACKEND_INPUT_USD_PER_MILLION + cached * BACKEND_CACHED_USD_PER_MILLION + output * BACKEND_OUTPUT_USD_PER_MILLION) / 1_000_000;
+        const rates = reasoningRates(usage.reasoningModel);
+        usage.backendCost += (uncached * rates.input + cached * rates.cached + output * rates.output) / 1_000_000;
         renderUsage();
       }
 
@@ -398,21 +596,22 @@
         }
       }
 
-      function reportCamera(content) {
+      function reportVideo(content) {
         if (events?.readyState !== "open") return;
         events.send(JSON.stringify({
           type: "session.thinking.append",
-          event_id: `camera_${Date.now()}`,
+          event_id: `video_${Date.now()}`,
           delegation_id: null,
           content,
         }));
       }
 
-      function releaseCamera() {
-        cameraTrack?.stop();
-        cameraTrack = undefined;
+      function releaseVideo({ keepTimer = false } = {}) {
+        videoTrack?.stop();
+        videoTrack = undefined;
+        shareSource = null;
         cameraPreview.srcObject = null;
-        if (usage.videoStartedAt && !usage.frozen) {
+        if (!keepTimer && usage.videoStartedAt && !usage.frozen) {
           usage.videoSeconds += (Date.now() - usage.videoStartedAt) / 1000;
           usage.videoStartedAt = null;
         }
@@ -420,32 +619,136 @@
         renderUsage();
       }
 
-      async function stopSharing(current) {
+      async function stopSharing(current, { message } = {}) {
         if (current !== videoTransceiver) return;
-        cameraButton.disabled = true;
-        releaseCamera();
+        shareBusy = true;
+        syncVideoButtons();
+        const previousSource = shareSource;
+        releaseVideo();
         try {
           await current.sender.replaceTrack(null);
         } catch {
           // Capture has stopped even if the connection closed during detachment.
         }
         if (current !== videoTransceiver) return;
-        cameraStatus.textContent = "Camera off. You can keep talking.";
-        cameraButton.disabled = !ready;
-        reportCamera("The caller stopped sharing the camera. The last view may be out of date.");
+        shareBusy = false;
+        syncVideoButtons();
+        cameraStatus.textContent = previousSource === "screen"
+          ? "Screen sharing off. You can keep talking."
+          : "Camera off. You can keep talking.";
+        reportVideo(message ?? (
+          previousSource === "screen"
+            ? "The caller stopped sharing the screen. The last view may be out of date."
+            : "The caller stopped sharing the camera. The last view may be out of date."
+        ));
       }
 
-      function closeCamera() {
+      function closeVideo() {
         videoTransceiver = undefined;
-        releaseCamera();
-        cameraButton.disabled = true;
+        shareBusy = false;
+        releaseVideo();
+        syncVideoButtons();
+      }
+
+      async function captureShareTrack(source) {
+        if (source === "camera") {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          const [track] = stream.getVideoTracks();
+          if (!track) throw new Error("No camera track");
+          return track;
+        }
+        if (!canShareScreen()) throw new Error("Screen sharing is not available in this browser.");
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        } catch (error) {
+          if (error?.name !== "TypeError") throw error;
+          // Some Safari versions reject audio: false. Retry with the default video-only request.
+          stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        }
+        stream.getAudioTracks().forEach((track) => track.stop());
+        const [track] = stream.getVideoTracks();
+        if (!track) throw new Error("No screen track");
+        return track;
+      }
+
+      function shareErrorMessage(source, error) {
+        if (error?.name === "NotAllowedError") {
+          return source === "screen"
+            ? "Screen sharing was cancelled or blocked. On macOS, allow Screen Recording for this browser if asked, then try again."
+            : "Camera sharing was cancelled or blocked. You can keep talking.";
+        }
+        return source === "screen"
+          ? "Couldn't share the screen. You can keep talking."
+          : "Couldn't share the camera. You can keep talking.";
+      }
+
+      async function startOrSwitchShare(source) {
+        const current = videoTransceiver;
+        if (!current || !ready || shareBusy) return;
+        if (shareSource === source) return stopSharing(current);
+        shareBusy = true;
+        syncVideoButtons();
+        const previousTrack = videoTrack;
+        const previousSource = shareSource;
+        let nextTrack;
+        try {
+          nextTrack = await captureShareTrack(source);
+          if (current !== videoTransceiver) {
+            nextTrack.stop();
+            return;
+          }
+          videoTrack = nextTrack;
+          shareSource = source;
+          cameraPreview.srcObject = new MediaStream([nextTrack]);
+          await current.sender.replaceTrack(nextTrack);
+          if (current !== videoTransceiver) {
+            nextTrack.stop();
+            return;
+          }
+          previousTrack?.stop();
+          if (nextTrack.readyState === "ended") {
+            await stopSharing(current);
+            return;
+          }
+          nextTrack.addEventListener("ended", () => {
+            if (nextTrack === videoTrack) void stopSharing(current);
+          });
+          if (!usage.videoStartedAt && !usage.frozen) usage.videoStartedAt = Date.now();
+          cameraStatus.textContent = source === "screen" ? "Sharing screen." : "Sharing camera.";
+          if (previousSource && previousSource !== source) {
+            reportVideo(source === "screen"
+              ? "The caller switched from the camera to screen sharing. Describe the shared screen or window, not the camera view."
+              : "The caller switched from screen sharing to the camera. Describe the camera view, not the previous screen.");
+          } else {
+            reportVideo(source === "screen"
+              ? "The caller is sharing a screen or window."
+              : "The caller is sharing the camera.");
+          }
+          syncModelPanels();
+          renderUsage();
+        } catch (error) {
+          if (nextTrack && nextTrack !== previousTrack) nextTrack.stop();
+          if (current !== videoTransceiver) return;
+          videoTrack = previousTrack;
+          shareSource = previousSource;
+          if (previousTrack) cameraPreview.srcObject = new MediaStream([previousTrack]);
+          cameraStatus.textContent = previousSource
+            ? `${previousSource === "screen" ? "Still sharing screen." : "Still sharing camera."} ${shareErrorMessage(source, error)}`
+            : shareErrorMessage(source, error);
+        } finally {
+          if (current === videoTransceiver) {
+            shareBusy = false;
+            syncModelPanels();
+          }
+        }
       }
 
       function cleanUp() {
         clearTimeout(closeTimeout);
         stopUsageTimer();
         if (usage.startedAt && !usage.frozen) freezeUsage({ unconfirmed: !finalized });
-        closeCamera();
+        closeVideo();
         microphone?.getTracks().forEach((track) => track.stop());
         events?.close();
         peer?.close();
@@ -481,17 +784,19 @@
           renderUsage();
           if (videoTransceiver) {
             const videoReady = videoTransceiver.currentDirection === "sendonly";
-            cameraButton.disabled = !videoReady;
             cameraStatus.textContent = videoReady
-              ? "Camera ready. Share when you want the tutor to see the table or tiles."
+              ? "Video ready. Share the camera or your screen when you want the tutor to see."
               : "Video unavailable. You can keep talking.";
+            if (videoReady && !canShareScreen()) {
+              cameraStatus.textContent = "Video ready. Camera sharing is available. This browser cannot share the screen.";
+            }
           }
           status.textContent = usage.liveModel === LIVE_MODEL_VIDEO
             ? (usage.reasoningEnabled
-              ? "Connected — share the camera if you want GPT-Live 1.2 to see. Harder questions can use GPT-6 Luna."
-              : "Connected — share the camera if you want GPT-Live 1.2 to see. Reasoning is off.")
+              ? `Connected — share the camera or your screen if you want GPT-Live 1.2 to see. Harder questions can use ${reasoningLabel(usage.reasoningModel)}.`
+              : "Connected — share the camera or your screen if you want GPT-Live 1.2 to see. Reasoning is off.")
             : (usage.reasoningEnabled
-              ? "Connected — harder questions can use GPT-6 Luna."
+              ? `Connected — harder questions can use ${reasoningLabel(usage.reasoningModel)}.`
               : "Connected — voice chat only. Reasoning is off.");
           syncModelPanels();
         } else if (event.type === "session.usage.updated") {
@@ -508,7 +813,7 @@
           appendCaption("Tutor", event.delta);
         } else if (event.type === "session.delegation.created") {
           rows.delete("current-Reasoning");
-          status.textContent = "Tutor is thinking with GPT-6 Luna…";
+          status.textContent = `Tutor is thinking with ${reasoningLabel(usage.reasoningModel)}…`;
         } else if (event.type === "response.event") {
           handleResponseEvent(event);
         } else if (event.type === "error") {
@@ -534,6 +839,7 @@
       startButton.addEventListener("click", async () => {
         startButton.disabled = true;
         reasoningToggle.disabled = true;
+        reasoningModelSelect.disabled = true;
         modelInputs.forEach((input) => {
           input.disabled = true;
         });
@@ -541,6 +847,7 @@
         rows.clear();
         resetUsage();
         usage.reasoningEnabled = reasoningEnabled();
+        usage.reasoningModel = selectedReasoningModel();
         usage.liveModel = selectedLiveModel();
         syncSessionCopy();
         transcript.innerHTML = '<p class="hint">Connecting…</p>';
@@ -580,6 +887,7 @@
             body: JSON.stringify({
               sdp: peer.localDescription.sdp,
               reasoning: usage.reasoningEnabled,
+              reasoningModel: usage.reasoningModel,
               model: usage.liveModel,
             }),
           });
@@ -614,42 +922,24 @@
         message.value = "";
       });
 
-      cameraButton.addEventListener("click", async () => {
-        const current = videoTransceiver;
-        if (!current || !ready) return;
-        if (cameraTrack) return stopSharing(current);
-        cameraButton.disabled = true;
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-          const [track] = stream.getVideoTracks();
-          if (current !== videoTransceiver) return track.stop();
-          cameraTrack = track;
-          cameraPreview.srcObject = new MediaStream([track]);
-          await current.sender.replaceTrack(track);
-          if (current !== videoTransceiver) return;
-          if (track.readyState === "ended") {
-            await stopSharing(current);
-            return;
-          }
-          track.addEventListener("ended", () => {
-            if (track === cameraTrack) void stopSharing(current);
-          });
-          usage.videoStartedAt = Date.now();
-          cameraStatus.textContent = "Sharing camera.";
-          reportCamera("The caller is sharing the camera.");
-          syncModelPanels();
-          renderUsage();
-        } catch {
-          if (current !== videoTransceiver) return;
-          releaseCamera();
-          cameraStatus.textContent = "Couldn't share the camera. You can keep talking.";
-        } finally {
-          if (current === videoTransceiver) cameraButton.disabled = !ready;
-        }
+      cameraButton.addEventListener("click", () => {
+        void startOrSwitchShare("camera");
+      });
+      screenButton.addEventListener("click", () => {
+        void startOrSwitchShare("screen");
       });
 
       reasoningToggle.addEventListener("change", syncSessionCopy);
+      reasoningModelSelect.addEventListener("change", syncSessionCopy);
       modelInputs.forEach((input) => input.addEventListener("change", syncSessionCopy));
+      priceButton.addEventListener("click", () => priceDialog.showModal());
+      priceCloseButton.addEventListener("click", () => priceDialog.close());
+      priceDialog.addEventListener("click", (event) => {
+        if (event.target === priceDialog) priceDialog.close();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && priceDialog.open) priceDialog.close();
+      });
       syncSessionCopy();
 
       stopButton.addEventListener("click", () => {
