@@ -120,7 +120,8 @@ The page also lets you type a question during a live session. GPT-Live does **no
 
 Main files:
 
-- `server.mjs` — local server, Live session creation, Dominoes or Tutor prompts, model selection, optional Responses delegation
+- `server.mjs` — local server, Live session creation, Dominoes or General prompts, model selection, optional Responses delegation
+- `system-proxy.mjs` — routes the server's OpenAI request through the macOS system proxy when one is active
 - `index.html` — voice UI, Dominoes / General mode switch, 1.1 / 1.2 model selection, reasoning-model selection, Price modal, camera or screen sharing, reasoning toggle, captions, usage meter
 
 ## Run it
@@ -143,3 +144,9 @@ You need an OpenAI API project with access to `gpt-live-1.1`, `gpt-live-1.2`, an
 4. Open [http://127.0.0.1:3000](http://127.0.0.1:3000) or [http://localhost:3000](http://localhost:3000). The page starts in **Dominoes**. Switch to **General** if you want the blue General Tutor lesson. Reasoning is on by default, with **GPT-6 Luna** selected. Choose another reasoning model if you want. Select **GPT-Live 1.1** for an audio lesson, or **GPT-Live 1.2** to show the video panel. Use **Price** to compare current Live and reasoning-model rates. Select **Start voice lesson** and allow microphone access. In a 1.2 lesson, select **Share camera** or **Share screen**. You can switch between them without ending the lesson. Mode, Live model, and reasoning stay locked until the lesson ends.
 
 Use `npm run dev` if you want the server to restart when `server.mjs` changes.
+
+## VPN and proxy
+
+Each time you start a lesson, the server checks the macOS system HTTPS proxy. If it is on and responding, the session request goes through it. Otherwise the server connects directly. You do not need to restart the server after turning a VPN on or off. The server terminal prints the route it used.
+
+This covers only the request that creates the session. Audio and video go from the browser to OpenAI over WebRTC, which a system proxy usually does not carry. If the session is created but there is no sound on a network that needs a VPN, try the VPN's TUN mode.

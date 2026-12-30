@@ -2,6 +2,7 @@ import express from "express";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { fetchWithSystemProxy } from "./system-proxy.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -213,7 +214,7 @@ app.post("/api/session", async (request, response) => {
       };
     }
 
-    const openAIResponse = await fetch("https://api.openai.com/v1/live/sessions", {
+    const openAIResponse = await fetchWithSystemProxy("https://api.openai.com/v1/live/sessions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
