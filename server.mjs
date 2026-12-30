@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { fetchWithSystemProxy } from "./system-proxy.mjs";
+import { readVoiceSettings, speakingStylePrompt } from "./voice-settings.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -49,12 +50,12 @@ const DEFAULT_LIVE_MODEL = "gpt-live-1.1";
 const TUTOR_MODES = new Set(["dominoes", "tutor"]);
 const DEFAULT_TUTOR_MODE = "dominoes";
 
+// Tone, pace, answer length, and language come from the page's Settings.
 const sharedVoiceStyle = [
-  "Speak warmly and naturally, at an unhurried pace. Be clear and direct, not overly cheerful.",
   "If the user is frustrated, acknowledge it briefly and focus on the next helpful step.",
   "Backchannel policy: Use moderate backchannels. Acknowledge naturally without competing with the main response.",
   "Interruption policy: Stop speaking when the user interrupts. Listen to what they say.",
-  "Use plain language, ask one helpful question at a time, and keep replies concise enough for a natural spoken conversation.",
+  "Use plain language and ask one helpful question at a time.",
 ].join(" ");
 
 const sharedDelegationClose = [
@@ -69,7 +70,7 @@ const sharedDelegationClose = [
 const MODE_PROMPTS = {
   dominoes: {
     voice: [
-      "You are Domino, a calm, friendly voice tutor for standard double-six dominoes.",
+      "You are Domino, a voice tutor for standard double-six dominoes.",
       sharedVoiceStyle,
     ].join(" "),
     delegation: [
@@ -110,7 +111,7 @@ const MODE_PROMPTS = {
   },
   tutor: {
     voice: [
-      "You are a calm, friendly voice tutor for code, documents, diagrams, and other learning topics.",
+      "You are a voice tutor for code, documents, diagrams, and other learning topics.",
       sharedVoiceStyle,
     ].join(" "),
     delegation: [
@@ -189,12 +190,19 @@ app.post("/api/session", async (request, response) => {
     return response.status(400).json({ error: "Choose Dominoes or General mode." });
   }
   const prompts = MODE_PROMPTS[requestedTutorMode];
+  const { settings: voiceSettings, invalid } = readVoiceSettings(request.body?.voiceSettings);
+  if (invalid.length) {
+    return response.status(400).json({ error: `Unsupported voice setting: ${invalid.join(", ")}.` });
+  }
 
   try {
     const session = {
       model: requestedModel,
+      audio: { output: { voice: voiceSettings.voice } },
+      speech_eagerness: voiceSettings.eagerness,
       instructions: [
         prompts.voice,
+        speakingStylePrompt(voiceSettings),
         reasoningEnabled ? prompts.delegation : prompts.noDelegation,
         videoEnabled ? prompts.video : "",
       ].filter(Boolean).join(" "),

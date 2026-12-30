@@ -58,10 +58,24 @@
         h1 { font-size: 1.7rem; }
         .subtitle { min-height: 4.5em; }
       }
-      .mode-switch { position: relative; display: inline-flex; gap: 0; margin: 0 0 18px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--inset); }
-      .mode-switch-thumb { position: absolute; top: 3px; left: 3px; width: 112px; height: calc(100% - 6px); border-radius: 999px; background: var(--panel); box-shadow: 0 0 0 1px var(--border); transform: translateX(0); transition: transform .28s cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
-      .mode-switch[data-selected="tutor"] .mode-switch-thumb { transform: translateX(112px); }
-      .mode-switch button { position: relative; z-index: 1; width: 112px; padding: 8px 18px; border-radius: 999px; background: transparent; color: var(--muted); box-shadow: none; font-weight: 600; transition: color .2s ease; }
+      .top-bar { --segment: 112px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 18px; }
+      #settings { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 42px; height: 42px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--inset); color: var(--text); font-weight: 600; }
+      #settings:hover { background: var(--selected); }
+      #settings svg { width: 18px; height: 18px; flex: 0 0 auto; }
+      @media (max-width: 520px) {
+        .top-bar { --segment: 100px; }
+        .top-bar .mode-switch button { padding-inline: 6px; }
+        #settings { padding: 0; }
+        #settings span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      }
+      @media (max-width: 370px) {
+        .top-bar { --segment: 84px; }
+        .top-bar .mode-switch button { font-size: .9rem; }
+      }
+      .mode-switch { position: relative; display: inline-flex; gap: 0; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--inset); }
+      .mode-switch-thumb { position: absolute; top: 3px; left: 3px; width: var(--segment); height: calc(100% - 6px); border-radius: 999px; background: var(--panel); box-shadow: 0 0 0 1px var(--border); transform: translateX(0); transition: transform .28s cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
+      .mode-switch[data-selected="tutor"] .mode-switch-thumb { transform: translateX(var(--segment)); }
+      .mode-switch button { position: relative; z-index: 1; width: var(--segment); padding: 8px 18px; border-radius: 999px; background: transparent; color: var(--muted); box-shadow: none; font-weight: 600; transition: color .2s ease; }
       .mode-switch button[aria-pressed="true"] { background: transparent; color: var(--text); box-shadow: none; }
       .mode-switch button:disabled { cursor: not-allowed; }
       .mode-switch:has(button:disabled) { opacity: .72; }
@@ -134,29 +148,46 @@
       .reasoning-model span { color: var(--muted); font-size: .82rem; }
       .reasoning-model select { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font: inherit; color: inherit; background: var(--panel); }
       .reasoning-model:has(select:disabled) { opacity: .72; }
-      #price-dialog { width: min(860px, calc(100% - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--border); border-radius: 16px; background: var(--panel); color: var(--text); }
-      #price-dialog::backdrop { background: var(--backdrop); }
-      .price-dialog-body { padding: 22px; overflow: auto; max-height: calc(100vh - 32px); }
-      .price-dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
-      .price-dialog-head h2 { margin: 0; font-size: 1.35rem; }
-      .price-dialog-body h3 { margin: 18px 0 8px; font-size: 1rem; }
+      dialog { width: min(860px, calc(100% - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--border); border-radius: 16px; background: var(--panel); color: var(--text); }
+      dialog::backdrop { background: var(--backdrop); }
+      #settings-dialog { width: min(560px, calc(100% - 24px)); }
+      .settings-note { margin: 0 0 18px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+      #settings-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .setting { display: grid; align-content: start; gap: 6px; min-width: 0; font-size: .92rem; font-weight: 700; }
+      .setting[data-wide="true"] { grid-column: 1 / -1; }
+      .setting select { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 400; color: inherit; background: var(--inset); }
+      .setting span { color: var(--muted); font-size: .82rem; font-weight: 400; line-height: 1.45; }
+      .settings-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+      @media (max-width: 520px) {
+        #settings-fields { grid-template-columns: 1fr; }
+      }
+      .dialog-body { padding: 22px; overflow: auto; max-height: calc(100vh - 32px); }
+      .dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+      .dialog-head h2 { margin: 0; font-size: 1.35rem; }
+      .dialog-body h3 { margin: 18px 0 8px; font-size: 1rem; }
       .price-table-wrap { overflow-x: auto; }
       .price-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
       .price-table th, .price-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-soft); text-align: left; white-space: nowrap; }
       .price-table th { color: var(--accent); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
       .price-table td.num { font-variant-numeric: tabular-nums; }
       .price-note { margin: 12px 0 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
-      .price-dialog-body > .price-note:first-of-type { margin-top: 0; }
+      .dialog-body > .price-note:first-of-type { margin-top: 0; }
       .price-note a { color: var(--accent); }
       .price-table tr[data-default="true"] td { background: var(--selected); }
     </style>
   </head>
   <body>
     <main>
-      <div class="mode-switch" role="group" aria-label="Tutor mode" data-selected="dominoes">
-        <span class="mode-switch-thumb" aria-hidden="true"></span>
-        <button id="mode-dominoes" type="button" aria-pressed="true">Dominoes</button>
-        <button id="mode-tutor" type="button" aria-pressed="false">General</button>
+      <div class="top-bar">
+        <div class="mode-switch" role="group" aria-label="Tutor mode" data-selected="dominoes">
+          <span class="mode-switch-thumb" aria-hidden="true"></span>
+          <button id="mode-dominoes" type="button" aria-pressed="true">Dominoes</button>
+          <button id="mode-tutor" type="button" aria-pressed="false">General</button>
+        </div>
+        <button id="settings" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg>
+          <span>Settings</span>
+        </button>
       </div>
       <h1 id="page-title">
         <span class="title-icon" id="page-icon" aria-hidden="true"></span>
@@ -251,9 +282,22 @@
       </form>
       <p class="hint">GPT-Live is voice-first. Typed text is injected as live context, not a Realtime chat turn. Choose 1.1 or 1.2 before starting. The API key stays on the local server.</p>
     </main>
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <div class="dialog-body">
+        <div class="dialog-head">
+          <h2 id="settings-title">Voice settings</h2>
+        </div>
+        <p class="settings-note" id="settings-note"></p>
+        <div id="settings-fields"></div>
+        <div class="settings-actions">
+          <button id="settings-reset" class="secondary" type="button">Reset to defaults</button>
+          <button id="settings-close" type="button">Done</button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="price-dialog" aria-labelledby="price-title">
-      <div class="price-dialog-body">
-        <div class="price-dialog-head">
+      <div class="dialog-body">
+        <div class="dialog-head">
           <h2 id="price-title">Price comparison</h2>
           <button id="price-close" class="secondary" type="button">Close</button>
         </div>
@@ -361,7 +405,9 @@
       </div>
     </dialog>
     <audio id="assistant-audio" autoplay></audio>
-    <script>
+    <script type="module">
+      import { VOICE_SETTINGS, defaultVoiceSettings, readVoiceSettings } from "/voice-settings.mjs";
+
       const startButton = document.querySelector("#start");
       const stopButton = document.querySelector("#stop");
       const status = document.querySelector("#status");
@@ -377,6 +423,10 @@
       const priceButton = document.querySelector("#price");
       const priceDialog = document.querySelector("#price-dialog");
       const priceCloseButton = document.querySelector("#price-close");
+      const settingsButton = document.querySelector("#settings");
+      const settingsDialog = document.querySelector("#settings-dialog");
+      const settingsNote = document.querySelector("#settings-note");
+      const settingsFields = document.querySelector("#settings-fields");
       const modelInputs = document.querySelectorAll('input[name="live-model"]');
       const modeSwitch = document.querySelector(".mode-switch");
       const modeButtons = document.querySelectorAll(".mode-switch button");
@@ -405,6 +455,7 @@
       const LIVE_MODEL_AUDIO = "gpt-live-1.1";
       const LIVE_MODEL_VIDEO = "gpt-live-1.2";
       const DEFAULT_TUTOR_MODE = "dominoes";
+      const VOICE_SETTINGS_KEY = "gpt-live-voice-settings";
       const TUTOR_MODES = {
         dominoes: {
           title: "Dominoes Tutor",
@@ -444,6 +495,7 @@
       const rows = new Map();
       const billedResponseIds = new Set();
       let usage = createUsageState();
+      let voiceSettings = loadVoiceSettings();
 
       function createUsageState() {
         return {
@@ -527,6 +579,66 @@
         modeButtons.forEach((button) => {
           button.setAttribute("aria-pressed", button.id === `mode-${next}` ? "true" : "false");
         });
+      }
+
+      // One saved set for both modes. The Live API fixes these when a session starts.
+      function loadVoiceSettings() {
+        try {
+          return readVoiceSettings(JSON.parse(localStorage.getItem(VOICE_SETTINGS_KEY))).settings;
+        } catch {
+          return defaultVoiceSettings();
+        }
+      }
+
+      function updateVoiceSettings(next) {
+        voiceSettings = next;
+        try {
+          localStorage.setItem(VOICE_SETTINGS_KEY, JSON.stringify(next));
+        } catch {
+          // Storage can be blocked. The settings still apply until the page reloads.
+        }
+        for (const [name, value] of Object.entries(next)) {
+          settingsFields.querySelector(`[name="${name}"]`).value = value;
+        }
+      }
+
+      function buildSettingsFields() {
+        for (const [name, setting] of Object.entries(VOICE_SETTINGS)) {
+          const field = document.createElement("label");
+          field.className = "setting";
+          field.dataset.wide = setting.hint ? "true" : "false";
+          const select = document.createElement("select");
+          select.name = name;
+          const groups = new Map();
+          for (const { value, label, group } of setting.options) {
+            let parent = select;
+            if (group) {
+              if (!groups.has(group)) {
+                const element = document.createElement("optgroup");
+                element.label = group;
+                select.append(element);
+                groups.set(group, element);
+              }
+              parent = groups.get(group);
+            }
+            parent.append(new Option(label, value));
+          }
+          select.addEventListener("change", () => updateVoiceSettings({ ...voiceSettings, [name]: select.value }));
+          field.append(setting.label, select);
+          if (setting.hint) {
+            const hint = document.createElement("span");
+            hint.textContent = setting.hint;
+            field.append(hint);
+          }
+          settingsFields.append(field);
+        }
+      }
+
+      function openSettings() {
+        settingsNote.textContent = startButton.disabled
+          ? "A lesson is running. Changes apply to your next lesson, in both Dominoes and General."
+          : "These apply to both Dominoes and General, and are saved in this browser.";
+        settingsDialog.showModal();
       }
 
       function selectedLiveModel() {
@@ -998,6 +1110,7 @@
               reasoningModel: usage.reasoningModel,
               model: usage.liveModel,
               tutorMode: usage.tutorMode,
+              voiceSettings,
             }),
           });
           if (!response.ok) throw new Error((await response.json()).error ?? "Could not create a live session.");
@@ -1050,11 +1163,20 @@
       applyTutorMode(DEFAULT_TUTOR_MODE);
       priceButton.addEventListener("click", () => priceDialog.showModal());
       priceCloseButton.addEventListener("click", () => priceDialog.close());
-      priceDialog.addEventListener("click", (event) => {
-        if (event.target === priceDialog) priceDialog.close();
-      });
+      buildSettingsFields();
+      updateVoiceSettings(voiceSettings);
+      settingsButton.addEventListener("click", openSettings);
+      document.querySelector("#settings-close").addEventListener("click", () => settingsDialog.close());
+      document.querySelector("#settings-reset").addEventListener("click", () => updateVoiceSettings(defaultVoiceSettings()));
+      for (const dialog of [priceDialog, settingsDialog]) {
+        dialog.addEventListener("click", (event) => {
+          if (event.target === dialog) dialog.close();
+        });
+      }
       document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && priceDialog.open) priceDialog.close();
+        if (event.key !== "Escape") return;
+        if (priceDialog.open) priceDialog.close();
+        if (settingsDialog.open) settingsDialog.close();
       });
       syncSessionCopy();
 

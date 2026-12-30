@@ -48,6 +48,16 @@ Choose the model **before** you start a lesson. Live cannot change model mid-ses
 | **GPT-Live 1.1** | Audio lesson on `gpt-live-1.1`. The page shows the 1.1 audio panel. Same voice flow as the original trial: microphone, captions, optional reasoning. |
 | **GPT-Live 1.2** | Session on `gpt-live-1.2`. The page shows the video panel. The browser negotiates a send-only video track with the offer. After the lesson starts, choose **Share camera** or **Share screen**. Only one source is sent at a time. You can switch between them during the lesson without reconnecting. Chrome and Safari show their own picker so you can share a whole screen or a single window. On macOS, allow Screen Recording for the browser if asked. |
 
+## Voice settings
+
+**Settings**, at the top right, opens one set of voice settings shared by Dominoes and General. They are saved in the browser. The Live API fixes them when a session starts, so a change made during a lesson applies to the next one.
+
+| Setting | How it is applied |
+| --- | --- |
+| **Voice** | `audio.output.voice`. Default `marin`, plus the 38 voices in OpenAI's [voice table](https://developers.openai.com/api/docs/guides/live-conversations#voice-options). |
+| **Reply timing** | `speech_eagerness`: `low`, `medium` (default), or `high`. |
+| **Tone**, **Speaking pace**, **Answer length**, **Spoken language** | Added to `instructions`. The Live API has no separate fields for these, so results can vary. |
+
 ## Reasoning toggle and model
 
 The **Reasoning layer** switch is **on by default**. The **Reasoning model** selector defaults to `gpt-6-luna`, the model OpenAI currently recommends for GPT-Live. Choose another reasoning model before you start if you want a stronger or more expensive backend.
@@ -111,7 +121,7 @@ End the lesson with **End lesson** so the client can receive `session.closed` an
 ## How it works
 
 1. The browser builds a WebRTC peer connection and an `oai-events` data channel. A 1.2 session also adds a send-only video transceiver before the offer.
-2. `POST /api/session` sends the SDP offer plus `{ reasoning: true|false, reasoningModel, model: "gpt-live-1.1"|"gpt-live-1.2", tutorMode: "dominoes"|"tutor" }`.
+2. `POST /api/session` sends the SDP offer plus `{ reasoning: true|false, reasoningModel, model: "gpt-live-1.1"|"gpt-live-1.2", tutorMode: "dominoes"|"tutor", voiceSettings }`.
 3. The server posts to `https://api.openai.com/v1/live/sessions` with the selected Live model, the prompt for the selected tutor mode, and, if reasoning is on, `delegation.responses.model` set to the selected reasoning model.
 4. The browser applies the SDP answer and waits for `session.started`.
 5. Audio, captions, usage, and nested Responses events arrive over the data channel. In a 1.2 lesson, **Share camera** or **Share screen** attaches a video track with `replaceTrack()`. Switching sources replaces the track on the same sender, so the Live session stays connected.
@@ -121,6 +131,7 @@ The page also lets you type a question during a live session. GPT-Live does **no
 Main files:
 
 - `server.mjs` — local server, Live session creation, Dominoes or General prompts, model selection, optional Responses delegation
+- `voice-settings.mjs` — voice setting choices, defaults, and prompts, shared by the page and the server
 - `system-proxy.mjs` — routes the server's OpenAI request through the macOS system proxy when one is active
 - `index.html` — voice UI, Dominoes / General mode switch, 1.1 / 1.2 model selection, reasoning-model selection, Price modal, camera or screen sharing, reasoning toggle, captions, usage meter
 
